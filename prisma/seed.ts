@@ -53,17 +53,19 @@ async function main() {
   await prisma.card.deleteMany();
   await prisma.member.deleteMany();
 
-  const [ava, ben, chloe, dev] = await Promise.all([
-    prisma.member.create({ data: { name: "Ava Chen" } }),
-    prisma.member.create({ data: { name: "Ben Ortiz" } }),
-    prisma.member.create({ data: { name: "Chloe Park" } }),
-    prisma.member.create({ data: { name: "Dev Patel" } }),
-  ]);
+  // create sequentially so ids are deterministic: Ava=1, Ben=2, Chloe=3, Dev=4
+  const ava = await prisma.member.create({ data: { name: "Ava Chen" } });
+  const ben = await prisma.member.create({ data: { name: "Ben Ortiz" } });
+  const chloe = await prisma.member.create({ data: { name: "Chloe Park" } });
+  const dev = await prisma.member.create({ data: { name: "Dev Patel" } });
 
-  const created = await Promise.all(
-    cards.map((card) => prisma.card.create({ data: card })),
-  );
-  const [charizard, pikachu, umbreon, gengar, mewtwo, eevee] = created;
+  // ids 1-6 in this order
+  const charizard = await prisma.card.create({ data: cards[0] });
+  const pikachu = await prisma.card.create({ data: cards[1] });
+  const umbreon = await prisma.card.create({ data: cards[2] });
+  const gengar = await prisma.card.create({ data: cards[3] });
+  const mewtwo = await prisma.card.create({ data: cards[4] });
+  const eevee = await prisma.card.create({ data: cards[5] });
 
   await prisma.listing.createMany({
     data: [
