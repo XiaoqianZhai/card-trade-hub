@@ -25,6 +25,10 @@ export function formatDateTime(date: Date): string {
   }).format(date);
 }
 
+export function formatDateShort(date: Date): string {
+  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(date);
+}
+
 const TYPE_LABELS = {
   SELL: "For sale",
   TRADE: "For trade",

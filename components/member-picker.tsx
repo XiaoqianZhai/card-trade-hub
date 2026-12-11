@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Avatar from "@/components/avatar";
 import { getActingAs, onActingAsChanged, setActingAs } from "@/lib/acting-member";
 
 type Member = { id: number; name: string };
@@ -28,9 +29,11 @@ export default function MemberPicker() {
 
   return (
     <label className="member-picker">
-      Acting as
+      {current && <Avatar member={current} size={26} />}
+      <span className="member-picker-label">Acting as</span>
       <select
         value={current?.id ?? ""}
+        aria-label="Acting as member"
         onChange={(event) => {
           const id = Number(event.target.value);
           const member = members.find((m) => m.id === id);

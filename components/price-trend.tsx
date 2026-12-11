@@ -29,7 +29,7 @@ export default function PriceTrend({ history }: { history: PriceHistorySummary }
   const changePct =
     Math.round(((last.priceCents - first.priceCents) / first.priceCents) * 1000) / 10;
   const up = changePct >= 0;
-  const color = up ? "#1e9e5a" : "#e2483d";
+  const color = up ? "#3ecf8e" : "#ff7a6c";
   const lastPoint = points[points.length - 1];
 
   return (

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCardDetail, getPsaPop, getPriceHistory } from "@/lib/data/cards";
 import CardImage from "@/components/card-image";
@@ -27,7 +28,7 @@ export default async function CardDetailPage({
   return (
     <main className="container">
       <div className="card-detail">
-        <CardImage src={card.imageUrl} name={card.name} className="card-detail-image" />
+        <CardImage src={card.imageUrl} name={card.name} className="card-detail-image" tilt />
         <section>
         <h1>{card.name}</h1>
         <p className="muted">
@@ -67,7 +68,9 @@ export default async function CardDetailPage({
               <li key={rating.id} className="rating-item">
                 <div className="rating-head">
                   <Avatar member={rating.member} />
-                  <strong>{rating.member.name}</strong>
+                  <Link href={`/members/${rating.member.id}`} className="poster">
+                    <strong>{rating.member.name}</strong>
+                  </Link>
                   <Stars stars={rating.stars} />
                   <span className="muted">({rating.stars}/5)</span>
                   <DeleteRatingButton cardId={card.id} memberId={rating.memberId} />

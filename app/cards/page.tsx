@@ -92,7 +92,7 @@ async function BinderGrid({ query }: { query: CardBrowserQuery }) {
           {result.cards.map((card) => (
             <div role="listitem" className="pocket" key={card.id}>
               <Link href={`/cards/${card.id}`} className="pocket-card">
-                <CardImage src={card.imageUrl} name={card.name} className="pocket-image" />
+                <CardImage src={card.imageUrl} name={card.name} className="pocket-image" tilt />
                 <span className="pocket-info">
                   <strong>{card.name}</strong>
                   <span className="muted">

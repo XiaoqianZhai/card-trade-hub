@@ -5,7 +5,11 @@ A web app for a local Pokemon trading card community. Today this group trades ca
 - **Trade listings** — post a card as a sale (with a price), a trade, or a want, with its condition. Mark a listing done when the deal is made, or delete it.
 - **Card art ratings** — rate a card's art 1–5 with a short comment. Every card page shows the average rating and all comments.
 - **Meetups** — create a trading meetup with a date, a location and a maximum number of people. Members sign up until it's full, and can cancel again.
-- **Market data (sample)** — every card page shows PSA population by grade and a 12-month price trend with the latest price and the % change, drawn as a plain SVG chart. It is labeled as sample data: not real PSA or market data.
+- **Market data (sample)** — every card page shows PSA population by grade and a 12-month price trend with the latest price and the % change, drawn as a plain SVG chart. The **Market** page rounds up the top gainers, top losers, most expensive cards and highest PSA 10 populations. It is labeled as sample data: not real PSA or market data.
+- **Members** — a directory of the community with profile pages showing each member's listings, ratings and meetups.
+- **Auto-reply assistant** — a keyword-matched FAQ chat widget (no external AI) in the bottom-right corner of every page.
+
+The whole site is styled as a "collector's vault": a dark midnight-navy theme with gold accents and holo-foil highlights, glassy sticky navbar, card images with a 3D tilt that follows the mouse (disabled for `prefers-reduced-motion`), and an original inline-SVG emblem (a small stack of cards with a gold foil star — not a Pokeball, nothing from the official games).
 
 ## Who it's for
 
@@ -45,7 +49,9 @@ Then open the app:
 
 - Trades: http://localhost:3000/
 - Cards: http://localhost:3000/cards
+- Market: http://localhost:3000/market
 - Meetups: http://localhost:3000/meetups
+- Members: http://localhost:3000/members
 
 For local development without Docker running the app:
 
@@ -159,9 +165,30 @@ curl -s -X PATCH http://localhost:3000/api/meetups/1 -H "content-type: applicati
 curl -s -X POST http://localhost:3000/api/meetups/999/signups -H "x-member-id: 1"
 ```
 
+### 4. Market, members and the auto-reply assistant
+
+1. Open **Market** (http://localhost:3000/market) — four panels from the sample data: top gainers, top losers, most expensive and highest PSA 10 population. Labeled "Sample data, not real PSA or market data."
+2. Open **Members** (http://localhost:3000/members) — every member with their counts. Open a profile (e.g. http://localhost:3000/members/1, Ava Chen) to see their listings, art ratings, hosted meetups and upcoming signups. A member with their listings, ratings, meetups and signups is also served as JSON (unknown members -> 404):
+
+```sh
+curl -s http://localhost:3000/api/members/1
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/api/members/999
+```
+
+3. The chat bubble in the bottom-right corner of every page opens the **Auto-reply assistant**: a welcome message plus quick-question chips. Answers come from keyword matching over a built-in FAQ (how to post a listing, mark one done, rate a card, join or create a meetup, what PSA pop means, whether the market data is real, how acting-as works) with a fallback for anything else. No external AI API. The matching also runs as an endpoint — an empty or over-500-character message is rejected with 400:
+
+```sh
+curl -s -X POST http://localhost:3000/api/support -H "content-type: application/json" \
+  -d '{"message":"How do I post a listing?"}'
+curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:3000/api/support \
+  -H "content-type: application/json" -d '{"message":"   "}'
+curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:3000/api/support \
+  -H "content-type: application/json" -d "{\"message\":\"$(printf 'x%.0s' {1..501})\"}"
+```
+
 ## "Acting as" is not a login
 
-There is no authentication in this app. The picker in the header ("Acting as: …") just chooses which seeded member your browser is acting as. The choice is stored in the browser's localStorage and sent along with every write request as an `x-member-id` header, which the API uses for ownership checks (only you can edit/delete your own listings, meetups, ratings). Anyone can claim to be anyone — that's a deliberate scope decision for this project, not a security model.
+There is no authentication in this app. The chip in the header ("Acting as: …") just chooses which seeded member your browser is acting as. The choice is stored in the browser's localStorage and sent along with every write request as an `x-member-id` header, which the API uses for ownership checks (only you can edit/delete your own listings, meetups, ratings). Anyone can claim to be anyone — that's a deliberate scope decision for this project, not a security model.
 
 ## Architecture
 
@@ -173,14 +200,16 @@ Local trading communities coordinate in group chats: trade offers get buried, no
 
 | Part | What it does |
 | ---- | ------------ |
-| `app/page.tsx`, `app/cards/**`, `app/meetups/**`, `app/listings/new` | Pages. Server Components that read through `lib/data` and render HTML; DB-backed pages are `force-dynamic`. |
-| `components/*` | Client components for everything interactive: member picker, rate form, delete buttons, listing form, meetup form, signup toggle, image fallback. `listing-row` is a shared Server Component used by the trades feed and the card page; the PSA pop bars and the price trend chart are server-rendered CSS/SVG, no chart library. |
-| `app/api/**/route.ts` | JSON API for reads and writes. `GET` endpoints reuse the same `lib/data` functions the pages use; writes validate input, enforce ownership with the `x-member-id` header, and return proper status codes (400/403/404/409). |
+| `app/page.tsx`, `app/cards/**`, `app/market`, `app/meetups/**`, `app/members/**`, `app/listings/new` | Pages. Server Components that read through `lib/data` and render HTML; DB-backed pages are `force-dynamic`. |
+| `components/*` | Client components for everything interactive: site header (active nav links, global card search, hamburger menu), member picker (avatar chip), rate form, delete buttons, listing form, meetup form, signup toggle, the 3D-tilt card image with holo shine, the support chat widget and the inline-SVG logo. `listing-row` is a shared Server Component used by the trades feed, the card page and member profiles; the PSA pop bars and the price trend chart are server-rendered CSS/SVG, no chart library. |
+| `app/api/**/route.ts` | JSON API for reads and writes. `GET` endpoints reuse the same `lib/data` functions the pages use; writes validate input, enforce ownership with the `x-member-id` header, and return proper status codes (400/403/404/409). `POST /api/support` answers from `lib/support-faq.ts` keyword matching, no external AI. |
 | `lib/data/*` | Data layer: one module per entity (`cards`, `listings`, `meetups`, `members`). Every Prisma query the app makes lives here, so pages and API routes share the same functions. |
 | `lib/prisma.ts` | Prisma Client singleton using the `@prisma/adapter-pg` driver adapter. |
 | `lib/acting-member.ts` | Browser-side helper: the "acting as" member in localStorage + a change event. |
+| `lib/support-faq.ts` | FAQ entries + keyword matcher for the auto-reply assistant. |
 | `lib/api.ts`, `lib/meetup-input.ts` | Server-side helpers: resolve acting member from header, validate meetup payloads. |
 | `lib/format.ts` | Display helpers (cents → dollars, condition/type/date labels). |
+| `app/globals.css` | The "collector's vault" theme: midnight navy + gold + holo-foil gradient, glassy navbar, dark-safe WCAG AA contrast, colored type/condition badges. |
 | `prisma/schema.prisma` + `prisma/migrations` | Data model and checked-in SQL migrations. |
 | `prisma/seed.ts` | Demo data. |
 | PostgreSQL 16 (Docker) | The database; data persists in the named volume `pgdata`. |
@@ -195,19 +224,22 @@ Local trading communities coordinate in group chats: trade offers get buried, no
 
 ```mermaid
 flowchart TD
-    B["Browser<br/>server-rendered pages + client components<br/>(acting-as member in localStorage)"]
+    B["Browser<br/>server-rendered pages + client components<br/>(acting-as member in localStorage,<br/>3D-tilt cards, support chat widget)"]
     subgraph APP["Next.js container, port 3000"]
         direction TB
-        SC["Server Components<br/>app/page, app/cards, app/meetups<br/>read through lib/data"]
+        SC["Server Components<br/>app/page, app/cards, app/market, app/meetups, app/members<br/>read through lib/data"]
         DATA["lib/data<br/>cards · listings · meetups · members<br/>(shared by pages and API routes)"]
-        API["API routes<br/>/api/members<br/>/api/listings, /api/listings/[id] (PATCH, DELETE)<br/>/api/cards, /api/cards/[id], /api/cards/[id]/ratings (POST, DELETE)<br/>/api/cards/[id]/psa-pop, /api/cards/[id]/prices (GET)<br/>/api/meetups, /api/meetups/[id] (PATCH, DELETE), /api/meetups/[id]/signups"]
+        API["API routes<br/>/api/members, /api/members/[id] (GET)<br/>/api/listings, /api/listings/[id] (PATCH, DELETE)<br/>/api/cards, /api/cards/[id], /api/cards/[id]/ratings (POST, DELETE)<br/>/api/cards/[id]/psa-pop, /api/cards/[id]/prices (GET)<br/>/api/meetups, /api/meetups/[id] (PATCH, DELETE), /api/meetups/[id]/signups<br/>/api/support (POST, keyword FAQ)"]
+        FAQ["lib/support-faq.ts<br/>keyword matching, no external AI"]
         PRISMA["Prisma Client 7<br/>lib/prisma.ts + @prisma/adapter-pg"]
         MIGRATE["container start:<br/>npx prisma migrate deploy"]
     end
     PG[("PostgreSQL 16 container, port 5432<br/>database card_trade_hub<br/>data in named volume pgdata")]
 
-    B -->|"GET /, /cards, /meetups → HTML"| SC
+    B -->|"GET /, /cards, /market, /meetups, /members → HTML"| SC
     B -->|"fetch JSON + x-member-id header"| API
+    B -->|"POST /api/support"| FAQ
+    API --> FAQ
     SC --> DATA
     API -->|"reads and writes"| DATA
     DATA -->|"queries"| PRISMA

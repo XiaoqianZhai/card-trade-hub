@@ -19,7 +19,9 @@ export default function ListingRow({ listing }: { listing: ListingWithRelations 
           {listing.card.set} #{listing.card.cardNumber}
         </span>
         <span className="muted listing-poster">
-          <Avatar member={listing.member} size={22} /> posted by {listing.member.name}
+          <Link href={`/members/${listing.member.id}`} className="poster">
+            <Avatar member={listing.member} size={22} /> {listing.member.name}
+          </Link>
         </span>
       </div>
       <div className="listing-meta">

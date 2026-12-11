@@ -143,6 +143,55 @@ export async function getCardBrowser(query: CardBrowserQuery): Promise<CardBrows
   return { cards, total, page, perPage: CARDS_PER_PAGE, pageCount, sets };
 }
 
+export type MarketOverview = {
+  gainers: CardSummary[];
+  losers: CardSummary[];
+  priciest: { card: CardSummary; latestPriceCents: number | null }[];
+  mostPopped: CardSummary[];
+};
+
+const MARKET_ROWS = 5;
+
+export async function getMarketOverview(): Promise<MarketOverview> {
+  const rows = await fetchCardRows().then((cards) => cards.map(toSummary));
+
+  const byChangeDesc = [...rows].sort(
+    (a, b) =>
+      (b.summary.priceChangePct ?? -Infinity) - (a.summary.priceChangePct ?? -Infinity) ||
+      byNameSummary(a.summary, b.summary),
+  );
+  const byPriceDesc = [...rows].sort(
+    (a, b) => (b.latestPrice ?? -1) - (a.latestPrice ?? -1) || byNameSummary(a.summary, b.summary),
+  );
+  const byPopDesc = [...rows].sort(
+    (a, b) =>
+      (b.summary.psa10Pop ?? -1) - (a.summary.psa10Pop ?? -1) || byNameSummary(a.summary, b.summary),
+  );
+
+  return {
+    gainers: byChangeDesc
+      .filter((row) => (row.summary.priceChangePct ?? 0) > 0)
+      .slice(0, MARKET_ROWS)
+      .map((row) => row.summary),
+    losers: [...byChangeDesc]
+      .reverse()
+      .filter((row) => (row.summary.priceChangePct ?? 0) < 0)
+      .slice(0, MARKET_ROWS)
+      .map((row) => row.summary),
+    priciest: byPriceDesc.slice(0, MARKET_ROWS).map((row) => ({
+      card: row.summary,
+      latestPriceCents: row.latestPrice,
+    })),
+    mostPopped: byPopDesc.slice(0, MARKET_ROWS).map((row) => row.summary),
+  };
+}
+
+function byNameSummary(a: CardSummary, b: CardSummary) {
+  return (
+    a.name.localeCompare(b.name) || a.set.localeCompare(b.set) || a.id - b.id
+  );
+}
+
 // Deliberately NOT a CardSummary: the market fields live only in getCards
 // (binder/home badges), so the /api/cards/[id] response stays unchanged.
 export type CardDetail = {
