@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
-import { getCardDetail } from "@/lib/data/cards";
+import { getCardDetail, getPsaPop, getPriceHistory } from "@/lib/data/cards";
 import CardImage from "@/components/card-image";
 import RateForm from "@/components/rate-form";
 import DeleteRatingButton from "@/components/delete-rating-button";
 import ListingRow from "@/components/listing-row";
 import Avatar from "@/components/avatar";
 import Stars from "@/components/stars";
+import PsaPopSection from "@/components/psa-pop-section";
+import PriceTrend from "@/components/price-trend";
 
 export const dynamic = "force-dynamic";
 
@@ -20,10 +22,13 @@ export default async function CardDetailPage({
   const card = await getCardDetail(id);
   if (!card) notFound();
 
+  const [pop, history] = await Promise.all([getPsaPop(id), getPriceHistory(id)]);
+
   return (
-    <main className="container card-detail">
-      <CardImage src={card.imageUrl} name={card.name} className="card-detail-image" />
-      <section>
+    <main className="container">
+      <div className="card-detail">
+        <CardImage src={card.imageUrl} name={card.name} className="card-detail-image" />
+        <section>
         <h1>{card.name}</h1>
         <p className="muted">
           {card.set} #{card.cardNumber}
@@ -82,7 +87,18 @@ export default async function CardDetailPage({
             ))}
           </div>
         )}
-      </section>
+        </section>
+      </div>
+      {pop && history && history.prices.length >= 2 && (
+        <section className="market" aria-labelledby="market-heading">
+          <h2 id="market-heading">Market data</h2>
+          <p className="sample-note">Sample data, not real PSA or market data.</p>
+          <div className="market-grid">
+            <PsaPopSection pop={pop} />
+            <PriceTrend history={history} />
+          </div>
+        </section>
+      )}
     </main>
   );
 }

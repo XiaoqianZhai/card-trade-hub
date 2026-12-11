@@ -34,3 +34,9 @@ const TYPE_LABELS = {
 export function formatListingType(type: keyof typeof TYPE_LABELS): string {
   return TYPE_LABELS[type] ?? type;
 }
+
+const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function formatMonth(month: string): string {
+  return `${MONTH_LABELS[Number(month.slice(5, 7)) - 1] ?? month} ${month.slice(0, 4)}`;
+}

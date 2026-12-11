@@ -25,7 +25,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         {children}
         <footer>
-          Not affiliated with Nintendo or The Pokemon Company. Card images belong to their owners.
+          Not affiliated with Nintendo or The Pokemon Company. Not affiliated with PSA. PSA
+          population and price trend figures are sample data, not real PSA or market data. Card
+          images belong to their owners.
         </footer>
       </body>
     </html>

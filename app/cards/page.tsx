@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getCards } from "@/lib/data/cards";
 import CardImage from "@/components/card-image";
+import MarketBadge from "@/components/market-badge";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ async function BinderGrid() {
                   "No ratings yet"
                 )}
               </span>
+              <MarketBadge psa10Pop={card.psa10Pop} priceChangePct={card.priceChangePct} />
             </span>
           </Link>
         </div>

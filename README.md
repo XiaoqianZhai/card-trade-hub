@@ -5,6 +5,7 @@ A web app for a local Pokemon trading card community. Today this group trades ca
 - **Trade listings** — post a card as a sale (with a price), a trade, or a want, with its condition. Mark a listing done when the deal is made, or delete it.
 - **Card art ratings** — rate a card's art 1–5 with a short comment. Every card page shows the average rating and all comments.
 - **Meetups** — create a trading meetup with a date, a location and a maximum number of people. Members sign up until it's full, and can cancel again.
+- **Market data (sample)** — every card page shows PSA population by grade and a 12-month price trend with the latest price and the % change, drawn as a plain SVG chart. It is labeled as sample data: not real PSA or market data.
 
 ## Who it's for
 
@@ -34,7 +35,7 @@ docker compose up --build -d
 
 This builds the app container and starts Postgres 16. On every start the `app` container runs `npx prisma migrate deploy`, which applies any checked-in migrations that aren't in the database yet.
 
-The first time, seed the database with demo data (4 members, 35 tracked cards, 22 trade listings, 19 art ratings, one upcoming meetup with 2 signups):
+The first time, seed the database with demo data (4 members, 35 tracked cards, 22 trade listings, 19 art ratings, sample PSA populations and 12-month price histories for all 35 cards, one upcoming meetup with 2 signups):
 
 ```sh
 docker compose exec app npx tsx prisma/seed.ts
@@ -103,6 +104,15 @@ curl -s -X POST http://localhost:3000/api/listings -H "content-type: application
 4. Submit different stars: your rating is updated in place (one rating per member per card).
 5. **Delete** removes your own rating; other people's ratings show no delete button.
 6. The card page's data (card + average + ratings with member names + open listings) is also served as JSON: `curl http://localhost:3000/api/cards/5`.
+7. Each card page also shows PSA population bars and a price trend (sample data, not real PSA or market data). Both are served as JSON — population with the total graded and the PSA 10 share, prices as one sample price per month:
+
+```sh
+curl -s http://localhost:3000/api/cards/1/psa-pop
+curl -s http://localhost:3000/api/cards/1/prices
+# unknown card -> 404 for both
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/api/cards/999/psa-pop
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/api/cards/999/prices
+```
 
 Invalid cases to try:
 
@@ -164,7 +174,7 @@ Local trading communities coordinate in group chats: trade offers get buried, no
 | Part | What it does |
 | ---- | ------------ |
 | `app/page.tsx`, `app/cards/**`, `app/meetups/**`, `app/listings/new` | Pages. Server Components that read through `lib/data` and render HTML; DB-backed pages are `force-dynamic`. |
-| `components/*` | Client components for everything interactive: member picker, rate form, delete buttons, listing form, meetup form, signup toggle, image fallback. `listing-row` is a shared Server Component used by the trades feed and the card page. |
+| `components/*` | Client components for everything interactive: member picker, rate form, delete buttons, listing form, meetup form, signup toggle, image fallback. `listing-row` is a shared Server Component used by the trades feed and the card page; the PSA pop bars and the price trend chart are server-rendered CSS/SVG, no chart library. |
 | `app/api/**/route.ts` | JSON API for reads and writes. `GET` endpoints reuse the same `lib/data` functions the pages use; writes validate input, enforce ownership with the `x-member-id` header, and return proper status codes (400/403/404/409). |
 | `lib/data/*` | Data layer: one module per entity (`cards`, `listings`, `meetups`, `members`). Every Prisma query the app makes lives here, so pages and API routes share the same functions. |
 | `lib/prisma.ts` | Prisma Client singleton using the `@prisma/adapter-pg` driver adapter. |
@@ -190,7 +200,7 @@ flowchart TD
         direction TB
         SC["Server Components<br/>app/page, app/cards, app/meetups<br/>read through lib/data"]
         DATA["lib/data<br/>cards · listings · meetups · members<br/>(shared by pages and API routes)"]
-        API["API routes<br/>/api/members<br/>/api/listings, /api/listings/[id] (PATCH, DELETE)<br/>/api/cards, /api/cards/[id], /api/cards/[id]/ratings (POST, DELETE)<br/>/api/meetups, /api/meetups/[id] (PATCH, DELETE), /api/meetups/[id]/signups"]
+        API["API routes<br/>/api/members<br/>/api/listings, /api/listings/[id] (PATCH, DELETE)<br/>/api/cards, /api/cards/[id], /api/cards/[id]/ratings (POST, DELETE)<br/>/api/cards/[id]/psa-pop, /api/cards/[id]/prices (GET)<br/>/api/meetups, /api/meetups/[id] (PATCH, DELETE), /api/meetups/[id]/signups"]
         PRISMA["Prisma Client 7<br/>lib/prisma.ts + @prisma/adapter-pg"]
         MIGRATE["container start:<br/>npx prisma migrate deploy"]
     end
@@ -207,7 +217,7 @@ flowchart TD
 
 ### Entity-relationship diagram
 
-Matches `prisma/schema.prisma` exactly (one rating per member per card, one signup per member per meetup, cards deduped by name + set + number):
+Matches `prisma/schema.prisma` exactly (one rating per member per card, one signup per member per meetup, cards deduped by name + set + number; PSA population and price history are seeded sample data, not real PSA or market data):
 
 ```mermaid
 erDiagram
@@ -222,6 +232,18 @@ erDiagram
         string set
         string cardNumber
         string imageUrl "external URL, no image files in the repo"
+    }
+    PSAPOP {
+        int id PK
+        int cardId FK
+        string grade "10, 9, 8, 7, or 6 and below"
+        int count "sample data, not real PSA data"
+    }
+    PRICEHISTORY {
+        int id PK
+        int cardId FK
+        string month "YYYY-MM, Jan-Dec 2026 in the seed"
+        int priceCents "sample data, not real market data"
     }
     LISTING {
         int id PK
@@ -261,6 +283,8 @@ erDiagram
     MEMBER ||--o{ LISTING : "posts"
     CARD ||--o{ RATING : "has"
     MEMBER ||--o{ RATING : "writes"
+    CARD ||--o{ PSAPOP : "graded"
+    CARD ||--o{ PRICEHISTORY : "tracked monthly"
     MEMBER ||--o{ MEETUP : "creates"
     MEETUP ||--o{ SIGNUP : "has"
     MEMBER ||--o{ SIGNUP : "makes"
@@ -268,6 +292,6 @@ erDiagram
 
 ## Disclaimer
 
-This project is not affiliated with Nintendo or The Pokemon Company. Card images belong to their owners and are only ever referenced as external image URLs (no image files are stored in this repo). The app also renders a footer with this notice on every page.
+This project is not affiliated with Nintendo or The Pokemon Company, and not affiliated with PSA. PSA population and price trend numbers are sample data, not real PSA or market data. Card images belong to their owners and are only ever referenced as external image URLs (no image files are stored in this repo). The app also renders a footer with this notice on every page.
 
 See `docs/DEVELOPMENT.md` for how this project was built, including the prompts used and the problems hit along the way.

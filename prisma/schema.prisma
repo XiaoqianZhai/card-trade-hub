@@ -43,10 +43,36 @@ model Card {
   cardNumber String
   imageUrl   String
 
-  listings Listing[]
-  ratings  Rating[]
+  listings      Listing[]
+  ratings       Rating[]
+  psaPops       PsaPop[]
+  priceHistory  PriceHistory[]
 
   @@unique([name, set, cardNumber])
+}
+
+// PSA population counts. Sample data, not real PSA or market data.
+model PsaPop {
+  id     Int    @id @default(autoincrement())
+  cardId Int
+  grade  String // "10", "9", "8", "7" or "6 and below"
+  count  Int
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([cardId, grade])
+}
+
+// One sample market price per month, in cents. Not real market data.
+model PriceHistory {
+  id         Int    @id @default(autoincrement())
+  cardId     Int
+  month      String // "YYYY-MM"
+  priceCents Int
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([cardId, month])
 }
 
 model Listing {

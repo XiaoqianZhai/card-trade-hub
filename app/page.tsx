@@ -3,6 +3,7 @@ import Avatar from "@/components/avatar";
 import CardImage from "@/components/card-image";
 import Hero from "@/components/hero";
 import ListingRow from "@/components/listing-row";
+import MarketBadge from "@/components/market-badge";
 import Stars from "@/components/stars";
 import { getCards } from "@/lib/data/cards";
 import { getListings } from "@/lib/data/listings";
@@ -39,6 +40,7 @@ export default async function HomePage({ searchParams }: PageProps) {
     .slice(0, 3);
   const latestListings = listings.slice(0, 3);
   const nextMeetup = meetups[0];
+  const cardsById = new Map(cards.map((card) => [card.id, card]));
 
   return (
     <main>
@@ -65,6 +67,7 @@ export default async function HomePage({ searchParams }: PageProps) {
                         <Stars stars={Math.round(card.averageRating ?? 0)} />{" "}
                         {(card.averageRating ?? 0).toFixed(1)} ({card.ratingCount})
                       </span>
+                      <MarketBadge psa10Pop={card.psa10Pop} priceChangePct={card.priceChangePct} />
                     </span>
                   </Link>
                 </li>
@@ -100,6 +103,10 @@ export default async function HomePage({ searchParams }: PageProps) {
                       <span className="muted poster">
                         <Avatar member={listing.member} size={20} /> {listing.member.name}
                       </span>
+                      <MarketBadge
+                        psa10Pop={cardsById.get(listing.card.id)?.psa10Pop ?? null}
+                        priceChangePct={cardsById.get(listing.card.id)?.priceChangePct ?? null}
+                      />
                     </span>
                   </Link>
                 </li>
