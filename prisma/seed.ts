@@ -79,6 +79,144 @@ const cards = [
     cardNumber: "114",
     imageUrl: "https://images.scrydex.com/pokemon/me6-114/small",
   },
+  {
+    name: "Lugia",
+    set: "30th Celebration",
+    cardNumber: "121",
+    imageUrl: "https://images.scrydex.com/pokemon/me55-121/small",
+  },
+  {
+    name: "Rayquaza-EX",
+    set: "30th Celebration: Classic Collection",
+    cardNumber: "85",
+    imageUrl: "https://images.scrydex.com/pokemon/me55c-85/small",
+  },
+  {
+    name: "Gardevoir ex",
+    set: "Paldean Fates",
+    cardNumber: "217",
+    imageUrl: "https://images.pokemontcg.io/sv4pt5/217.png",
+  },
+  {
+    name: "Lucario",
+    set: "30th Celebration",
+    cardNumber: "83",
+    imageUrl: "https://images.scrydex.com/pokemon/me55-83/small",
+  },
+  {
+    name: "Greninja ex",
+    set: "30th Celebration",
+    cardNumber: "148",
+    imageUrl: "https://images.scrydex.com/pokemon/me55-148/small",
+  },
+  {
+    name: "Snorlax",
+    set: "30th Celebration",
+    cardNumber: "119",
+    imageUrl: "https://images.scrydex.com/pokemon/me55-119/small",
+  },
+  {
+    name: "Dragonite",
+    set: "151",
+    cardNumber: "149",
+    imageUrl: "https://images.pokemontcg.io/sv3pt5/149.png",
+  },
+  {
+    name: "Gyarados",
+    set: "151",
+    cardNumber: "130",
+    imageUrl: "https://images.pokemontcg.io/sv3pt5/130.png",
+  },
+  {
+    name: "Sylveon ex",
+    set: "30th Celebration",
+    cardNumber: "153",
+    imageUrl: "https://images.scrydex.com/pokemon/me55-153/small",
+  },
+  {
+    name: "Espeon",
+    set: "30th Celebration",
+    cardNumber: "69",
+    imageUrl: "https://images.scrydex.com/pokemon/me55-69/small",
+  },
+  {
+    name: "Vaporeon ex",
+    set: "Prismatic Evolutions",
+    cardNumber: "149",
+    imageUrl: "https://images.pokemontcg.io/sv8pt5/149.png",
+  },
+  {
+    name: "Jolteon",
+    set: "Delta Reign",
+    cardNumber: "32",
+    imageUrl: "https://images.scrydex.com/pokemon/me6-32/small",
+  },
+  {
+    name: "Flareon",
+    set: "Prismatic Evolutions",
+    cardNumber: "13",
+    imageUrl: "https://images.pokemontcg.io/sv8pt5/13.png",
+  },
+  {
+    name: "Leafeon ex",
+    set: "Prismatic Evolutions",
+    cardNumber: "144",
+    imageUrl: "https://images.pokemontcg.io/sv8pt5/144.png",
+  },
+  {
+    name: "Glaceon ex",
+    set: "Prismatic Evolutions",
+    cardNumber: "150",
+    imageUrl: "https://images.pokemontcg.io/sv8pt5/150.png",
+  },
+  {
+    name: "Bulbasaur",
+    set: "Mega Evolution",
+    cardNumber: "1",
+    imageUrl: "https://images.pokemontcg.io/me1/1.png",
+  },
+  {
+    name: "Squirtle",
+    set: "Stellar Crown",
+    cardNumber: "148",
+    imageUrl: "https://images.pokemontcg.io/sv7/148.png",
+  },
+  {
+    name: "Charmander",
+    set: "Ascended Heroes",
+    cardNumber: "20",
+    imageUrl: "https://images.scrydex.com/pokemon/me2pt5-20/small",
+  },
+  {
+    name: "Psyduck",
+    set: "Ascended Heroes",
+    cardNumber: "226",
+    imageUrl: "https://images.scrydex.com/pokemon/me2pt5-226/small",
+  },
+  {
+    name: "Jigglypuff",
+    set: "Phantasmal Flames",
+    cardNumber: "76",
+    imageUrl: "https://images.pokemontcg.io/me2/76.png",
+  },
+  {
+    name: "Mimikyu",
+    set: "Phantasmal Flames",
+    cardNumber: "42",
+    imageUrl: "https://images.pokemontcg.io/me2/42.png",
+  },
+  {
+    name: "Garchomp ex",
+    set: "Paradox Rift",
+    cardNumber: "219",
+    imageUrl: "https://images.pokemontcg.io/sv4/219.png",
+  },
+  {
+    name: "Arcanine",
+    set: "Delta Reign",
+    cardNumber: "19",
+    imageUrl: "https://images.scrydex.com/pokemon/me6-19/small",
+  },
 ];
 
 async function main() {
@@ -103,10 +241,14 @@ async function main() {
   const mewtwo = await prisma.card.create({ data: cards[4] });
   const eevee = await prisma.card.create({ data: cards[5] });
 
-  // six more cards, ids 7-12, no listings or ratings yet
+  // cards 7-35 in this order; none of them are referenced by the original
+  // listings/ratings below, the ones with names get their own further down
+  const extraCards: { id: number }[] = [];
   for (const card of cards.slice(6)) {
-    await prisma.card.create({ data: card });
+    extraCards.push(await prisma.card.create({ data: card }));
   }
+  const [lugia, rayquaza, gardevoir, lucario, greninja, snorlax, dragonite, gyarados, sylveon, espeon, vaporeon, jolteon, , , , , , , charmander, , , , mimikyu, garchomp, arcanine] =
+    extraCards;
 
   await prisma.listing.createMany({
     data: [
@@ -149,6 +291,111 @@ async function main() {
         price: 2500,
         condition: "PLAYED",
         status: "DONE",
+      },
+      // listings on the newer cards, ids 7-22
+      {
+        cardId: lugia.id,
+        memberId: ava.id,
+        type: "SELL",
+        price: 9500,
+        condition: "MINT",
+      },
+      {
+        cardId: rayquaza.id,
+        memberId: ben.id,
+        type: "TRADE",
+        condition: "NEAR_MINT",
+      },
+      {
+        cardId: gardevoir.id,
+        memberId: chloe.id,
+        type: "SELL",
+        price: 1800,
+        condition: "MINT",
+      },
+      {
+        cardId: lucario.id,
+        memberId: dev.id,
+        type: "WANT",
+        condition: "NEAR_MINT",
+      },
+      {
+        cardId: greninja.id,
+        memberId: ava.id,
+        type: "TRADE",
+        condition: "GOOD",
+      },
+      {
+        cardId: snorlax.id,
+        memberId: ben.id,
+        type: "SELL",
+        price: 1500,
+        condition: "NEAR_MINT",
+      },
+      {
+        cardId: dragonite.id,
+        memberId: chloe.id,
+        type: "WANT",
+        condition: "GOOD",
+      },
+      {
+        cardId: gyarados.id,
+        memberId: dev.id,
+        type: "SELL",
+        price: 900,
+        condition: "GOOD",
+        status: "DONE",
+      },
+      {
+        cardId: sylveon.id,
+        memberId: ava.id,
+        type: "WANT",
+        condition: "MINT",
+      },
+      {
+        cardId: espeon.id,
+        memberId: ben.id,
+        type: "TRADE",
+        condition: "NEAR_MINT",
+      },
+      {
+        cardId: vaporeon.id,
+        memberId: chloe.id,
+        type: "SELL",
+        price: 2200,
+        condition: "MINT",
+      },
+      {
+        cardId: jolteon.id,
+        memberId: dev.id,
+        type: "TRADE",
+        condition: "GOOD",
+      },
+      {
+        cardId: charmander.id,
+        memberId: ava.id,
+        type: "SELL",
+        price: 600,
+        condition: "NEAR_MINT",
+      },
+      {
+        cardId: mimikyu.id,
+        memberId: ben.id,
+        type: "WANT",
+        condition: "GOOD",
+      },
+      {
+        cardId: garchomp.id,
+        memberId: chloe.id,
+        type: "TRADE",
+        condition: "GOOD",
+      },
+      {
+        cardId: arcanine.id,
+        memberId: dev.id,
+        type: "SELL",
+        price: 400,
+        condition: "PLAYED",
       },
     ],
   });
@@ -197,6 +444,79 @@ async function main() {
         stars: 5,
         comment: "Adorable. Instant favorite.",
       },
+      // ratings on the newer cards
+      {
+        cardId: lugia.id,
+        memberId: ava.id,
+        stars: 5,
+        comment: "The showdown art belongs in a frame.",
+      },
+      {
+        cardId: rayquaza.id,
+        memberId: ben.id,
+        stars: 5,
+        comment: "Gold border makes it pop.",
+      },
+      {
+        cardId: gardevoir.id,
+        memberId: chloe.id,
+        stars: 4,
+        comment: "Soft palette, lovely pose.",
+      },
+      {
+        cardId: lucario.id,
+        memberId: dev.id,
+        stars: 4,
+        comment: "Clean aura effects.",
+      },
+      {
+        cardId: greninja.id,
+        memberId: ava.id,
+        stars: 4,
+        comment: "Water trails everywhere, so good.",
+      },
+      {
+        cardId: snorlax.id,
+        memberId: ben.id,
+        stars: 3,
+        comment: "Cute but very static.",
+      },
+      {
+        cardId: dragonite.id,
+        memberId: dev.id,
+        stars: 5,
+        comment: "Big friendly dragon, great colors.",
+      },
+      {
+        cardId: sylveon.id,
+        memberId: chloe.id,
+        stars: 5,
+        comment: "Ribbons everywhere. Adorable.",
+      },
+      {
+        cardId: vaporeon.id,
+        memberId: ava.id,
+        stars: 5,
+        comment: "Aquatic masterpiece.",
+      },
+      {
+        cardId: jolteon.id,
+        memberId: ben.id,
+        stars: 4,
+        comment: "Spiky and full of energy.",
+      },
+      {
+        cardId: charmander.id,
+        memberId: chloe.id,
+        stars: 5,
+        comment: "Starter art that hits nostalgia hard.",
+      },
+      {
+        cardId: mimikyu.id,
+        memberId: dev.id,
+        stars: 5,
+        comment: "Weird little guy, incredible art.",
+      },
     ],
   });
 
@@ -220,7 +540,7 @@ async function main() {
   });
 
   console.log(
-    "Seed complete: 4 members, 12 cards, 6 listings, 7 ratings, 1 meetup with 2 signups",
+    "Seed complete: 4 members, 35 cards, 22 listings, 19 ratings, 1 meetup with 2 signups",
   );
 }
 
