@@ -1,0 +1,29 @@
+import type { CardCondition } from "@/app/generated/prisma/enums";
+
+export function formatPrice(cents: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(cents / 100);
+}
+
+const CONDITION_LABELS: Record<CardCondition, string> = {
+  MINT: "Mint",
+  NEAR_MINT: "Near mint",
+  GOOD: "Good",
+  PLAYED: "Played",
+};
+
+export function formatCondition(condition: keyof typeof CONDITION_LABELS): string {
+  return CONDITION_LABELS[condition] ?? condition;
+}
+
+const TYPE_LABELS = {
+  SELL: "For sale",
+  TRADE: "For trade",
+  WANT: "Wanted",
+} as const;
+
+export function formatListingType(type: keyof typeof TYPE_LABELS): string {
+  return TYPE_LABELS[type] ?? type;
+}

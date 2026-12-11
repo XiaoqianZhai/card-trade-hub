@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import CardImage from "@/components/card-image";
 import RateForm from "@/components/rate-form";
 import DeleteRatingButton from "@/components/delete-rating-button";
+import ListingRow from "@/components/listing-row";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,11 @@ export default async function CardDetailPage({
     where: { id },
     include: {
       ratings: { orderBy: { createdAt: "desc" }, include: { member: true } },
+      listings: {
+        where: { status: "OPEN" },
+        orderBy: { createdAt: "desc" },
+        include: { card: true, member: true },
+      },
     },
   });
   if (!card) notFound();
@@ -64,6 +70,16 @@ export default async function CardDetailPage({
               </li>
             ))}
           </ul>
+        )}
+        <h2>Open listings</h2>
+        {card.listings.length === 0 ? (
+          <p className="empty">No open listings for this card yet.</p>
+        ) : (
+          <div className="listing-list">
+            {card.listings.map((listing) => (
+              <ListingRow key={listing.id} listing={listing} />
+            ))}
+          </div>
         )}
       </section>
     </main>
