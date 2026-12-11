@@ -43,6 +43,42 @@ const cards = [
     cardNumber: "116",
     imageUrl: "https://images.scrydex.com/pokemon/me55-116/small",
   },
+  {
+    name: "Charizard",
+    set: "30th Celebration: Classic Collection",
+    cardNumber: "4",
+    imageUrl: "https://images.scrydex.com/pokemon/me55c-4/small",
+  },
+  {
+    name: "Pikachu ex",
+    set: "30th Celebration",
+    cardNumber: "149",
+    imageUrl: "https://images.scrydex.com/pokemon/me55-149/small",
+  },
+  {
+    name: "Umbreon",
+    set: "30th Celebration",
+    cardNumber: "91",
+    imageUrl: "https://images.scrydex.com/pokemon/me55-91/small",
+  },
+  {
+    name: "Mewtwo ex",
+    set: "30th Celebration",
+    cardNumber: "151",
+    imageUrl: "https://images.scrydex.com/pokemon/me55-151/small",
+  },
+  {
+    name: "Gengar",
+    set: "30th Celebration: Classic Collection",
+    cardNumber: "94",
+    imageUrl: "https://images.scrydex.com/pokemon/me55c-94/small",
+  },
+  {
+    name: "Eevee",
+    set: "Delta Reign",
+    cardNumber: "114",
+    imageUrl: "https://images.scrydex.com/pokemon/me6-114/small",
+  },
 ];
 
 async function main() {
@@ -66,6 +102,11 @@ async function main() {
   const gengar = await prisma.card.create({ data: cards[3] });
   const mewtwo = await prisma.card.create({ data: cards[4] });
   const eevee = await prisma.card.create({ data: cards[5] });
+
+  // six more cards, ids 7-12, no listings or ratings yet
+  for (const card of cards.slice(6)) {
+    await prisma.card.create({ data: card });
+  }
 
   await prisma.listing.createMany({
     data: [
@@ -178,7 +219,9 @@ async function main() {
     ],
   });
 
-  console.log("Seed complete: 4 members, 6 cards, 6 listings, 7 ratings, 1 meetup with 2 signups");
+  console.log(
+    "Seed complete: 4 members, 12 cards, 6 listings, 7 ratings, 1 meetup with 2 signups",
+  );
 }
 
 main()

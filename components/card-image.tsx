@@ -22,13 +22,14 @@ export default function CardImage({
   }
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={name}
-      className={className}
-      onError={() => setFailed(true)}
-      loading="lazy"
-    />
+    <span className={`holo ${className ?? ""}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={name}
+        onError={() => setFailed(true)}
+        loading="lazy"
+      />
+    </span>
   );
 }

@@ -34,7 +34,7 @@ docker compose up --build -d
 
 This builds the app container and starts Postgres 16. On every start the `app` container runs `npx prisma migrate deploy`, which applies any checked-in migrations that aren't in the database yet.
 
-The first time, seed the database with demo data (4 members, the 6 tracked cards, sample listings and ratings, one upcoming meetup with 2 signups):
+The first time, seed the database with demo data (4 members, 12 tracked cards — the first 6 come with sample listings and ratings — one upcoming meetup with 2 signups):
 
 ```sh
 docker compose exec app npx tsx prisma/seed.ts

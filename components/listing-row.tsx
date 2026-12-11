@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Avatar from "@/components/avatar";
 import CardImage from "@/components/card-image";
 import ListingActions from "@/components/listing-actions";
 import { formatCondition, formatListingType, formatPrice } from "@/lib/format";
@@ -17,13 +18,17 @@ export default function ListingRow({ listing }: { listing: ListingWithRelations 
         <span className="muted">
           {listing.card.set} #{listing.card.cardNumber}
         </span>
-        <span className="muted">posted by {listing.member.name}</span>
+        <span className="muted listing-poster">
+          <Avatar member={listing.member} size={22} /> posted by {listing.member.name}
+        </span>
       </div>
       <div className="listing-meta">
         <span className={`badge badge-${listing.type}`}>{formatListingType(listing.type)}</span>
-        <span className="muted">{formatCondition(listing.condition)}</span>
+        <span className={`badge badge-cond-${listing.condition}`}>
+          {formatCondition(listing.condition)}
+        </span>
         {listing.type === "SELL" && listing.price !== null && (
-          <strong>{formatPrice(listing.price)}</strong>
+          <strong className="listing-price">{formatPrice(listing.price)}</strong>
         )}
         {listing.status === "DONE" ? (
           <span className="badge badge-DONE">Done</span>

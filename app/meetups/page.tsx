@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Avatar from "@/components/avatar";
 import { getUpcomingMeetups } from "@/lib/data/meetups";
 import { formatDateTime } from "@/lib/format";
 
@@ -24,9 +25,13 @@ export default async function MeetupsPage() {
               <strong>{meetup.title}</strong>
               <span>{formatDateTime(meetup.startsAt)}</span>
               <span className="muted">{meetup.location}</span>
-              <span className="muted">
-                {meetup.signups.length}/{meetup.maxAttendees} spots taken · hosted by{" "}
-                {meetup.creator.name}
+              <span>
+                <span className="badge badge-OPEN">
+                  {meetup.signups.length}/{meetup.maxAttendees} spots taken
+                </span>
+              </span>
+              <span className="muted poster">
+                <Avatar member={meetup.creator} size={20} /> hosted by {meetup.creator.name}
               </span>
             </Link>
           ))}

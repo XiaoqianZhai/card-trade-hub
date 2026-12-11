@@ -3,6 +3,7 @@ import { getMeetupDetail } from "@/lib/data/meetups";
 import { formatDateTime } from "@/lib/format";
 import SignupButton from "@/components/signup-button";
 import MeetupManage from "@/components/meetup-manage";
+import Avatar from "@/components/avatar";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,9 @@ export default async function MeetupDetailPage({
       <p>
         {formatDateTime(meetup.startsAt)} · {meetup.location}
       </p>
-      <p className="muted">Hosted by {meetup.creator.name}</p>
+      <p className="muted poster">
+        <Avatar member={meetup.creator} /> Hosted by {meetup.creator.name}
+      </p>
       {meetup.description && <p className="meetup-description">{meetup.description}</p>}
       <p className="average">
         {meetup.signups.length}/{meetup.maxAttendees} spots taken
@@ -50,7 +53,9 @@ export default async function MeetupDetailPage({
       ) : (
         <ul className="signup-list">
           {meetup.signups.map((signup) => (
-            <li key={signup.id}>{signup.member.name}</li>
+            <li key={signup.id}>
+              <Avatar member={signup.member} /> {signup.member.name}
+            </li>
           ))}
         </ul>
       )}

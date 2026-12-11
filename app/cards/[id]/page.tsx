@@ -4,6 +4,8 @@ import CardImage from "@/components/card-image";
 import RateForm from "@/components/rate-form";
 import DeleteRatingButton from "@/components/delete-rating-button";
 import ListingRow from "@/components/listing-row";
+import Avatar from "@/components/avatar";
+import Stars from "@/components/stars";
 
 export const dynamic = "force-dynamic";
 
@@ -27,9 +29,21 @@ export default async function CardDetailPage({
           {card.set} #{card.cardNumber}
         </p>
         <p className="average">
-          {card.averageRating
-            ? `★ ${card.averageRating.toFixed(1)} · ${card.ratingCount} rating${card.ratingCount === 1 ? "" : "s"}`
-            : "No ratings yet"}
+          {card.averageRating ? (
+            <>
+              <span
+                className="stars-gold average-star"
+                role="img"
+                aria-label={`Rated ${card.averageRating.toFixed(1)} out of 5 from ${card.ratingCount} rating${card.ratingCount === 1 ? "" : "s"}`}
+              >
+                ★
+              </span>{" "}
+              {card.averageRating.toFixed(1)} · {card.ratingCount} rating
+              {card.ratingCount === 1 ? "" : "s"}
+            </>
+          ) : (
+            "No ratings yet"
+          )}
         </p>
         <RateForm
           cardId={card.id}
@@ -47,11 +61,10 @@ export default async function CardDetailPage({
             {card.ratings.map((rating) => (
               <li key={rating.id} className="rating-item">
                 <div className="rating-head">
+                  <Avatar member={rating.member} />
                   <strong>{rating.member.name}</strong>
-                  <span className="muted">
-                    {"★".repeat(rating.stars)}
-                    {"☆".repeat(5 - rating.stars)} ({rating.stars}/5)
-                  </span>
+                  <Stars stars={rating.stars} />
+                  <span className="muted">({rating.stars}/5)</span>
                   <DeleteRatingButton cardId={card.id} memberId={rating.memberId} />
                 </div>
                 <p>{rating.comment}</p>
