@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ListingType {
+  SELL
+  TRADE
+  WANT
+}
+
+enum CardCondition {
+  MINT
+  NEAR_MINT
+  GOOD
+  PLAYED
+}
+
+enum ListingStatus {
+  OPEN
+  DONE
+}
+
+model Member {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  listings Listing[]
+  ratings  Rating[]
+  meetups  Meetup[]  @relation("creator")
+  signups  Signup[]
+}
+
+model Card {
+  id         Int    @id @default(autoincrement())
+  name       String
+  set        String
+  cardNumber String
+  imageUrl   String
+
+  listings Listing[]
+  ratings  Rating[]
+
+  @@unique([name, set, cardNumber])
+}
+
+model Listing {
+  id        Int           @id @default(autoincrement())
+  cardId    Int
+  memberId  Int
+  type      ListingType
+  price     Int?          // in cents, only used for SELL
+  condition CardCondition
+  status    ListingStatus @default(OPEN)
+  createdAt DateTime      @default(now())
+
+  card   Card   @relation(fields: [cardId], references: [id])
+  member Member @relation(fields: [memberId], references: [id])
+
+  @@index([cardId])
+}
+
+model Rating {
+  id        Int      @id @default(autoincrement())
+  cardId    Int
+  memberId  Int
+  stars     Int      // 1-5, validated in the API
+  comment   String
+  createdAt DateTime @default(now())
+
+  card   Card   @relation(fields: [cardId], references: [id])
+  member Member @relation(fields: [memberId], references: [id])
+
+  @@unique([cardId, memberId])
+}
+
+model Meetup {
+  id           Int      @id @default(autoincrement())
+  title        String
+  description  String
+  location     String
+  startsAt     DateTime // must be in the future, validated in the API
+  maxAttendees Int
+  creatorId    Int
+  createdAt    DateTime @default(now())
+
+  creator Member   @relation("creator", fields: [creatorId], references: [id])
+  signups Signup[]
+}
+
+model Signup {
+  id       Int @id @default(autoincrement())
+  meetupId Int
+  memberId Int
+
+  meetup Meetup @relation(fields: [meetupId], references: [id])
+  member Member @relation(fields: [memberId], references: [id])
+
+  @@unique([meetupId, memberId])
+}
