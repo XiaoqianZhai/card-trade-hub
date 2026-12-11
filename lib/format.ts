@@ -18,6 +18,13 @@ export function formatCondition(condition: keyof typeof CONDITION_LABELS): strin
   return CONDITION_LABELS[condition] ?? condition;
 }
 
+export function formatDateTime(date: Date): string {
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
 const TYPE_LABELS = {
   SELL: "For sale",
   TRADE: "For trade",
