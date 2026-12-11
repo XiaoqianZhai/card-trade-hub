@@ -1,8 +1,20 @@
 import { prisma } from "@/lib/prisma";
 import { getActingMember } from "@/lib/api";
+import { getMeetupDetail } from "@/lib/data/meetups";
 import { parseMeetupInput } from "@/lib/meetup-input";
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+export async function GET(_request: Request, { params }: RouteContext) {
+  const { id } = await params;
+  const meetupId = Number(id);
+  const meetup =
+    Number.isInteger(meetupId) && meetupId > 0 ? await getMeetupDetail(meetupId) : null;
+  if (!meetup) {
+    return Response.json({ error: "Meetup not found." }, { status: 404 });
+  }
+  return Response.json(meetup);
+}
 
 async function findMeetup(id: string) {
   const meetupId = Number(id);

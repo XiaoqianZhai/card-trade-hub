@@ -85,6 +85,20 @@ Every step was tested against the real `docker compose` stack (Postgres 16 + the
 - **Step 4:** meetup create with a future date (201); blank title/location → 400; past/invalid start time → 400; max 0 → 400; signup up to capacity (2/2) then full → 409; double signup → 409; non-creator edit/delete → 403; lowering max below signups → 400; delete cascades signups (verified in `psql`); unknown meetup → 404 (API and page).
 - **Step 5:** fresh-clone rehearsal — `docker compose down -v`, `up --build`, seed, one pass through all three workflows, then a restart **without** `-v` to confirm data survives in the named volume.
 
+### Prompt 7 — review fixes (step 5b)
+
+> I reviewed the code against the assignment and want to fix two things:
+> 1. the page files (app/page, app/cards, app/cards/[id], app/meetups, app/meetups/[id], app/listings/new) call prisma directly. I want a clearer split between the UI and the data layer: move those queries into lib data functions (like lib/data/cards.ts), and add the missing GET endpoints so every read also works through the API: GET /api/cards, GET /api/cards/[id] (card with its ratings + members + open listings), GET /api/meetups/[id] (meetup with creator and signups). the pages and the API routes should use the same lib functions
+> 2. the system diagram is missing /api/meetups/[id] (PATCH/DELETE). update both diagrams and the README text so they match the code after this change, and add this review to docs/DEVELOPMENT.md
+> then rebuild, rerun the workflow tests, commit, push, and give me the full SHA.
+
+## Review fixes (step 5b)
+
+- **Data layer split.** All Prisma queries moved out of the page files into `lib/data/` (`cards.ts`, `listings.ts`, `meetups.ts`, `members.ts`). The six pages now only render; every read goes through a data function.
+- **Missing GET endpoints added** so every read also works through the API: `GET /api/cards` (summaries with average rating and count), `GET /api/cards/[id]` (card + average + ratings with member names + open listings with poster), `GET /api/meetups/[id]` (meetup + creator + signups). The pages and the GET routes call the exact same `lib/data` functions.
+- **README/diagram fixes.** The system diagram had omitted `/api/meetups/[id]` (PATCH/DELETE); it now lists every route and shows `lib/data` between the pages/API routes and Prisma. Parts table and data-flow text updated to describe the layered structure. ER diagram unchanged (schema untouched).
+- Re-ran the full workflow test suite against a rebuilt stack (valid + invalid cases for listings, ratings, meetups, plus the new GET endpoints and 404s).
+
 ## Problems we hit and how they were fixed
 
 - **Prisma 8 RC installed by mistake.** `npm i -D prisma` grabbed the 8.0.0-RC while `@prisma/client` resolved to stable 7.x — a CLI/client version mismatch. Fixed by pinning both to Prisma 7.10.1.

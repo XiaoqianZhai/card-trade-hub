@@ -13,7 +13,7 @@ Local collectors and players of the Pokemon TCG. The three use cases map directl
 ## Tech stack
 
 - [Next.js](https://nextjs.org) 16 (App Router) with TypeScript — pages are React Server Components that read from the database directly; small client components handle forms and buttons
-- Next.js API routes (`app/api/**/route.ts`) for all writes (create/update/delete)
+- Next.js API routes (`app/api/**/route.ts`) — reads (`GET`) and writes (create/update/delete); reads share the same `lib/data` functions the pages use
 - [Prisma](https://www.prisma.io) 7 ORM with the `@prisma/adapter-pg` driver adapter
 - PostgreSQL 16, run with Docker Compose (data lives in the named volume `pgdata`)
 - No other runtime dependencies — no auth library, no UI framework, plain CSS
@@ -78,6 +78,7 @@ Pick who you are "acting as" in the header first (see the note below). The seed 
 4. Your own listings show **Mark done** and **Delete** buttons. Mark it done — the badge flips to **Done** and it disappears from the `Open` filter.
 5. Switch the picker to a different member: the buttons on listings they didn't post are gone.
 6. Filter by type and by Open/Done with the two dropdowns.
+7. The same feed is available as JSON: `curl http://localhost:3000/api/listings` (optionally `?type=SELL&status=OPEN`).
 
 Invalid cases to try (see the exact requests in the API table above `app/api/listings`):
 
@@ -96,11 +97,12 @@ curl -s -X POST http://localhost:3000/api/listings -H "content-type: application
 
 ### 2. Card art ratings
 
-1. Open **Cards** — the grid shows each card with its average rating.
+1. Open **Cards** — the grid shows each card with its average rating. As JSON: `curl http://localhost:3000/api/cards`.
 2. Open http://localhost:3000/cards/5 (*Mewtwo — 30th Celebration #63*): no ratings yet ("No ratings yet. Be the first to rate this card.").
 3. Pick stars, write a comment, submit — the average, count and comment list update, and the form turns into "Update your rating".
 4. Submit different stars: your rating is updated in place (one rating per member per card).
 5. **Delete** removes your own rating; other people's ratings show no delete button.
+6. The card page's data (card + average + ratings with member names + open listings) is also served as JSON: `curl http://localhost:3000/api/cards/5`.
 
 Invalid cases to try:
 
@@ -130,6 +132,7 @@ curl -s -X POST http://localhost:3000/api/cards/999/ratings -H "content-type: ap
 4. A third member sees a disabled **Meetup full** button; forcing it through the API returns 409 (below).
 5. The creator sees **Edit meetup** and **Delete meetup**. Try lowering max people below the signups — rejected with 400.
 6. Delete the meetup: it and its signups disappear (cascade in the schema).
+7. A meetup with its creator and all signups is available as JSON: `curl http://localhost:3000/api/meetups/1`.
 
 Invalid cases to try:
 
@@ -160,9 +163,10 @@ Local trading communities coordinate in group chats: trade offers get buried, no
 
 | Part | What it does |
 | ---- | ------------ |
-| `app/page.tsx`, `app/cards/**`, `app/meetups/**`, `app/listings/new` | Pages. Server Components that query Postgres through Prisma and render HTML; DB-backed pages are `force-dynamic`. |
+| `app/page.tsx`, `app/cards/**`, `app/meetups/**`, `app/listings/new` | Pages. Server Components that read through `lib/data` and render HTML; DB-backed pages are `force-dynamic`. |
 | `components/*` | Client components for everything interactive: member picker, rate form, delete buttons, listing form, meetup form, signup toggle, image fallback. `listing-row` is a shared Server Component used by the trades feed and the card page. |
-| `app/api/**/route.ts` | REST-ish JSON API for all writes (and `GET` reads for testing). Validates input, enforces ownership with the `x-member-id` header, returns proper status codes (400/403/404/409). |
+| `app/api/**/route.ts` | JSON API for reads and writes. `GET` endpoints reuse the same `lib/data` functions the pages use; writes validate input, enforce ownership with the `x-member-id` header, and return proper status codes (400/403/404/409). |
+| `lib/data/*` | Data layer: one module per entity (`cards`, `listings`, `meetups`, `members`). Every Prisma query the app makes lives here, so pages and API routes share the same functions. |
 | `lib/prisma.ts` | Prisma Client singleton using the `@prisma/adapter-pg` driver adapter. |
 | `lib/acting-member.ts` | Browser-side helper: the "acting as" member in localStorage + a change event. |
 | `lib/api.ts`, `lib/meetup-input.ts` | Server-side helpers: resolve acting member from header, validate meetup payloads. |
@@ -173,7 +177,7 @@ Local trading communities coordinate in group chats: trade offers get buried, no
 
 ### How data moves
 
-**Reading:** the browser requests a page → the Server Component in `app/` awaits it, runs a Prisma query (`lib/prisma.ts` → `@prisma/adapter-pg` → SQL → Postgres) → renders HTML → browser paints. Example: the card page fetches the card, its ratings (with member names) and its open listings in one query.
+**Reading:** the browser requests a page → the Server Component in `app/` awaits it and calls a `lib/data` function (→ `lib/prisma.ts` → `@prisma/adapter-pg` → SQL → Postgres) → renders HTML → browser paints. The same `lib/data` functions back the `GET` API endpoints, so reading through the API gives exactly what the page shows. Example: the card page fetches the card, its ratings (with member names) and its open listings in one query.
 
 **Writing:** a client component (e.g. the rate form) does `fetch()` with JSON and the `x-member-id` header → the API route validates the payload, checks the acting member and permissions → Prisma executes the insert/update/delete → the route answers JSON (201/200 or 400/403/404/409) → on success the component calls `router.refresh()`, Next.js re-renders the page's Server Components, and the new database state shows up.
 
@@ -184,8 +188,9 @@ flowchart TD
     B["Browser<br/>server-rendered pages + client components<br/>(acting-as member in localStorage)"]
     subgraph APP["Next.js container, port 3000"]
         direction TB
-        SC["Server Components<br/>app/page, app/cards, app/meetups<br/>read with Prisma directly"]
-        API["API routes<br/>/api/members<br/>/api/listings + /api/listings/[id]<br/>/api/cards/[id]/ratings<br/>/api/meetups + /api/meetups/[id]/signups"]
+        SC["Server Components<br/>app/page, app/cards, app/meetups<br/>read through lib/data"]
+        DATA["lib/data<br/>cards · listings · meetups · members<br/>(shared by pages and API routes)"]
+        API["API routes<br/>/api/members<br/>/api/listings, /api/listings/[id] (PATCH, DELETE)<br/>/api/cards, /api/cards/[id], /api/cards/[id]/ratings (POST, DELETE)<br/>/api/meetups, /api/meetups/[id] (PATCH, DELETE), /api/meetups/[id]/signups"]
         PRISMA["Prisma Client 7<br/>lib/prisma.ts + @prisma/adapter-pg"]
         MIGRATE["container start:<br/>npx prisma migrate deploy"]
     end
@@ -193,8 +198,9 @@ flowchart TD
 
     B -->|"GET /, /cards, /meetups → HTML"| SC
     B -->|"fetch JSON + x-member-id header"| API
-    SC --> PRISMA
-    API -->|"validate, then queries"| PRISMA
+    SC --> DATA
+    API -->|"reads and writes"| DATA
+    DATA -->|"queries"| PRISMA
     PRISMA -->|"SQL via pg adapter"| PG
     MIGRATE -->|"applies checked-in migrations"| PG
 ```

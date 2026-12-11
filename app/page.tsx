@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
 import ListingRow from "@/components/listing-row";
+import { getListings } from "@/lib/data/listings";
 
 export const dynamic = "force-dynamic";
 
@@ -13,18 +13,11 @@ const VALID_STATUSES = ["OPEN", "DONE"];
 
 export default async function TradesPage({ searchParams }: PageProps) {
   const { type, status } = await searchParams;
-  const typeFilter = type && VALID_TYPES.includes(type) ? type : undefined;
-  const statusFilter = status && VALID_STATUSES.includes(status) ? status : undefined;
+  const typeFilter = type && VALID_TYPES.includes(type) ? (type as "SELL" | "TRADE" | "WANT") : undefined;
+  const statusFilter = status && VALID_STATUSES.includes(status) ? (status as "OPEN" | "DONE") : undefined;
   const filtered = Boolean(typeFilter || statusFilter);
 
-  const listings = await prisma.listing.findMany({
-    where: {
-      ...(typeFilter ? { type: typeFilter as "SELL" | "TRADE" | "WANT" } : {}),
-      ...(statusFilter ? { status: statusFilter as "OPEN" | "DONE" } : {}),
-    },
-    orderBy: { createdAt: "desc" },
-    include: { card: true, member: true },
-  });
+  const listings = await getListings({ type: typeFilter, status: statusFilter });
 
   return (
     <main className="container">

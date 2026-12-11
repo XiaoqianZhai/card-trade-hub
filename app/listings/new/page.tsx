@@ -1,12 +1,10 @@
-import { prisma } from "@/lib/prisma";
+import { getCards } from "@/lib/data/cards";
 import ListingForm from "@/components/listing-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewListingPage() {
-  const cards = await prisma.card.findMany({
-    orderBy: [{ set: "asc" }, { cardNumber: "asc" }],
-  });
+  const cards = await getCards();
 
   return (
     <main className="container">

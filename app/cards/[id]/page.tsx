@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { getCardDetail } from "@/lib/data/cards";
 import CardImage from "@/components/card-image";
 import RateForm from "@/components/rate-form";
 import DeleteRatingButton from "@/components/delete-rating-button";
@@ -13,22 +13,10 @@ export default async function CardDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const id = Number((await params).id);
-  const card = await prisma.card.findUnique({
-    where: { id },
-    include: {
-      ratings: { orderBy: { createdAt: "desc" }, include: { member: true } },
-      listings: {
-        where: { status: "OPEN" },
-        orderBy: { createdAt: "desc" },
-        include: { card: true, member: true },
-      },
-    },
-  });
-  if (!card) notFound();
+  if (!Number.isInteger(id) || id <= 0) notFound();
 
-  const count = card.ratings.length;
-  const avg =
-    count === 0 ? null : card.ratings.reduce((sum, r) => sum + r.stars, 0) / count;
+  const card = await getCardDetail(id);
+  if (!card) notFound();
 
   return (
     <main className="container card-detail">
@@ -39,8 +27,8 @@ export default async function CardDetailPage({
           {card.set} #{card.cardNumber}
         </p>
         <p className="average">
-          {avg
-            ? `★ ${avg.toFixed(1)} · ${count} rating${count === 1 ? "" : "s"}`
+          {card.averageRating
+            ? `★ ${card.averageRating.toFixed(1)} · ${card.ratingCount} rating${card.ratingCount === 1 ? "" : "s"}`
             : "No ratings yet"}
         </p>
         <RateForm
@@ -52,7 +40,7 @@ export default async function CardDetailPage({
           }))}
         />
         <h2>Ratings</h2>
-        {count === 0 ? (
+        {card.ratings.length === 0 ? (
           <p className="empty">No ratings yet. Be the first to rate this card.</p>
         ) : (
           <ul className="rating-list">
@@ -72,11 +60,11 @@ export default async function CardDetailPage({
           </ul>
         )}
         <h2>Open listings</h2>
-        {card.listings.length === 0 ? (
+        {card.openListings.length === 0 ? (
           <p className="empty">No open listings for this card yet.</p>
         ) : (
           <div className="listing-list">
-            {card.listings.map((listing) => (
+            {card.openListings.map((listing) => (
               <ListingRow key={listing.id} listing={listing} />
             ))}
           </div>

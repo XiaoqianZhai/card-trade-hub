@@ -1,6 +1,6 @@
-import { prisma } from "@/lib/prisma";
+import { getMembers } from "@/lib/data/members";
 
 export async function GET() {
-  const members = await prisma.member.findMany({ orderBy: { name: "asc" } });
+  const members = await getMembers();
   return Response.json(members);
 }

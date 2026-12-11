@@ -1,13 +1,10 @@
+import { getUpcomingMeetups } from "@/lib/data/meetups";
 import { prisma } from "@/lib/prisma";
 import { getActingMember } from "@/lib/api";
 import { parseMeetupInput } from "@/lib/meetup-input";
 
 export async function GET() {
-  const meetups = await prisma.meetup.findMany({
-    where: { startsAt: { gt: new Date() } },
-    orderBy: { startsAt: "asc" },
-    include: { creator: true, signups: { include: { member: true } } },
-  });
+  const meetups = await getUpcomingMeetups();
   return Response.json(meetups);
 }
 

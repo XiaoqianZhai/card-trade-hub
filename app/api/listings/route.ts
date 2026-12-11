@@ -1,3 +1,4 @@
+import { getListings } from "@/lib/data/listings";
 import { prisma } from "@/lib/prisma";
 import { getActingMember } from "@/lib/api";
 import { CardCondition, ListingType } from "@/app/generated/prisma/enums";
@@ -7,13 +8,9 @@ export async function GET(request: Request) {
   const type = url.searchParams.get("type") ?? undefined;
   const status = url.searchParams.get("status") ?? undefined;
 
-  const listings = await prisma.listing.findMany({
-    where: {
-      ...(type ? { type: type as keyof typeof ListingType } : {}),
-      ...(status ? { status: status as "OPEN" | "DONE" } : {}),
-    },
-    orderBy: { createdAt: "desc" },
-    include: { card: true, member: true },
+  const listings = await getListings({
+    ...(type ? { type: type as "SELL" | "TRADE" | "WANT" } : {}),
+    ...(status ? { status: status as "OPEN" | "DONE" } : {}),
   });
   return Response.json(listings);
 }

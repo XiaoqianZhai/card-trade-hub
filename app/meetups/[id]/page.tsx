@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { getMeetupDetail } from "@/lib/data/meetups";
 import { formatDateTime } from "@/lib/format";
 import SignupButton from "@/components/signup-button";
 import MeetupManage from "@/components/meetup-manage";
@@ -14,10 +14,7 @@ export default async function MeetupDetailPage({
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
 
-  const meetup = await prisma.meetup.findUnique({
-    where: { id },
-    include: { creator: true, signups: { include: { member: true } } },
-  });
+  const meetup = await getMeetupDetail(id);
   if (!meetup) notFound();
 
   return (

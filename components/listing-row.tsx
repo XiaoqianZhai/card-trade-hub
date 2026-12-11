@@ -2,19 +2,9 @@ import Link from "next/link";
 import CardImage from "@/components/card-image";
 import ListingActions from "@/components/listing-actions";
 import { formatCondition, formatListingType, formatPrice } from "@/lib/format";
+import type { ListingWithRelations } from "@/lib/data/listings";
 
-type ListingRowData = {
-  id: number;
-  memberId: number;
-  status: "OPEN" | "DONE";
-  type: "SELL" | "TRADE" | "WANT";
-  price: number | null;
-  condition: "MINT" | "NEAR_MINT" | "GOOD" | "PLAYED";
-  card: { id: number; name: string; set: string; cardNumber: string; imageUrl: string };
-  member: { id: number; name: string };
-};
-
-export default function ListingRow({ listing }: { listing: ListingRowData }) {
+export default function ListingRow({ listing }: { listing: ListingWithRelations }) {
   return (
     <div className="listing-row">
       <Link href={`/cards/${listing.card.id}`} className="listing-thumb-link">

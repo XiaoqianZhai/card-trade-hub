@@ -1,15 +1,11 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
+import { getUpcomingMeetups } from "@/lib/data/meetups";
 import { formatDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function MeetupsPage() {
-  const meetups = await prisma.meetup.findMany({
-    where: { startsAt: { gt: new Date() } },
-    orderBy: { startsAt: "asc" },
-    include: { creator: true, signups: true },
-  });
+  const meetups = await getUpcomingMeetups();
 
   return (
     <main className="container">
