@@ -35,7 +35,7 @@ docker compose up --build -d
 
 This builds the app container and starts Postgres 16. On every start the `app` container runs `npx prisma migrate deploy`, which applies any checked-in migrations that aren't in the database yet.
 
-The first time, seed the database with demo data (4 members, 35 tracked cards, 22 trade listings, 19 art ratings, sample PSA populations and 12-month price histories for all 35 cards, one upcoming meetup with 2 signups):
+The first time, seed the database with demo data (4 members, 100 tracked cards, 44 trade listings, 39 art ratings, sample PSA populations and 12-month price histories for all 100 cards, one upcoming meetup with 2 signups):
 
 ```sh
 docker compose exec app npx tsx prisma/seed.ts
@@ -98,7 +98,7 @@ curl -s -X POST http://localhost:3000/api/listings -H "content-type: application
 
 ### 2. Card art ratings
 
-1. Open **Cards** — the grid shows each card with its average rating. As JSON: `curl http://localhost:3000/api/cards`.
+1. Open **Cards** — the binder shows every tracked card with its average rating. With 100 cards it has a search box (by name), a set filter, a sort dropdown (name / price / rating / price change) and pages of 24 cards. All of it lives in the URL query (`?q=mew&set=30th+Celebration&sort=price&page=2`), so filtered views work as shared links. As JSON: `curl http://localhost:3000/api/cards` (no params returns the full list; the same `q`, `set`, `sort` and `page` params return `{ cards, total, page, perPage, pageCount, sets }` — try `curl "http://localhost:3000/api/cards?q=mew&sort=price"`).
 2. Open http://localhost:3000/cards/5 (*Mewtwo — 30th Celebration #63*): no ratings yet ("No ratings yet. Be the first to rate this card.").
 3. Pick stars, write a comment, submit — the average, count and comment list update, and the form turns into "Update your rating".
 4. Submit different stars: your rating is updated in place (one rating per member per card).

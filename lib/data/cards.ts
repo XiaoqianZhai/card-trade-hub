@@ -13,8 +13,39 @@ export type CardSummary = {
   priceChangePct: number | null;
 };
 
-export async function getCards(): Promise<CardSummary[]> {
-  const cards = await prisma.card.findMany({
+export const CARDS_PER_PAGE = 24;
+
+export type CardSort = "name" | "price" | "rating" | "change";
+
+export type CardBrowserQuery = {
+  q?: string;
+  set?: string;
+  sort?: CardSort;
+  page?: number;
+};
+
+export type CardBrowserResult = {
+  cards: CardSummary[];
+  total: number;
+  page: number;
+  perPage: number;
+  pageCount: number;
+  sets: string[];
+};
+
+type CardRow = {
+  id: number;
+  name: string;
+  set: string;
+  cardNumber: string;
+  imageUrl: string;
+  ratings: { stars: number }[];
+  psaPops: { count: number }[];
+  priceHistory: { priceCents: number }[];
+};
+
+async function fetchCardRows(): Promise<CardRow[]> {
+  return prisma.card.findMany({
     orderBy: [{ set: "asc" }, { cardNumber: "asc" }],
     include: {
       ratings: { select: { stars: true } },
@@ -22,13 +53,15 @@ export async function getCards(): Promise<CardSummary[]> {
       priceHistory: { orderBy: { month: "asc" }, select: { priceCents: true } },
     },
   });
+}
 
-  return cards.map((card) => {
-    const count = card.ratings.length;
-    const prices = card.priceHistory;
-    const firstPrice = prices[0]?.priceCents;
-    const lastPrice = prices[prices.length - 1]?.priceCents;
-    return {
+function toSummary(card: CardRow): { summary: CardSummary; latestPrice: number | null } {
+  const count = card.ratings.length;
+  const prices = card.priceHistory;
+  const firstPrice = prices[0]?.priceCents;
+  const lastPrice = prices[prices.length - 1]?.priceCents;
+  return {
+    summary: {
       id: card.id,
       name: card.name,
       set: card.set,
@@ -42,8 +75,72 @@ export async function getCards(): Promise<CardSummary[]> {
         firstPrice && lastPrice
           ? Math.round(((lastPrice - firstPrice) / firstPrice) * 1000) / 10
           : null,
-    };
-  });
+    },
+    latestPrice: lastPrice ?? null,
+  };
+}
+
+export async function getCards(): Promise<CardSummary[]> {
+  const cards = await fetchCardRows();
+  return cards.map((card) => toSummary(card).summary);
+}
+
+export async function getCardBrowser(query: CardBrowserQuery): Promise<CardBrowserResult> {
+  const rows = await fetchCardRows();
+  const rowsWithPrice = rows.map(toSummary);
+  const sets = [...new Set(rows.map((row) => row.set))].sort((a, b) => a.localeCompare(b));
+
+  let filtered = rowsWithPrice;
+  if (query.q) {
+    const needle = query.q.toLowerCase();
+    filtered = filtered.filter((row) => row.summary.name.toLowerCase().includes(needle));
+  }
+  if (query.set) {
+    filtered = filtered.filter((row) => row.summary.set === query.set);
+  }
+
+  const byName = (a: { summary: CardSummary }, b: { summary: CardSummary }) =>
+    a.summary.name.localeCompare(b.summary.name) ||
+    a.summary.set.localeCompare(b.summary.set) ||
+    a.summary.cardNumber.localeCompare(b.summary.cardNumber, undefined, { numeric: true });
+
+  switch (query.sort) {
+    case "name":
+      filtered.sort(byName);
+      break;
+    case "price":
+      filtered.sort(
+        (a, b) =>
+          (b.latestPrice ?? -1) - (a.latestPrice ?? -1) ||
+          (b.summary.priceChangePct ?? 0) - (a.summary.priceChangePct ?? 0) ||
+          byName(a, b),
+      );
+      break;
+    case "rating":
+      filtered.sort(
+        (a, b) =>
+          (b.summary.averageRating ?? -1) - (a.summary.averageRating ?? -1) ||
+          b.summary.ratingCount - a.summary.ratingCount ||
+          byName(a, b),
+      );
+      break;
+    case "change":
+      filtered.sort(
+        (a, b) =>
+          (b.summary.priceChangePct ?? -Infinity) - (a.summary.priceChangePct ?? -Infinity) ||
+          byName(a, b),
+      );
+      break;
+  }
+
+  const total = filtered.length;
+  const pageCount = Math.max(1, Math.ceil(total / CARDS_PER_PAGE));
+  const page = Math.min(Math.max(1, query.page ?? 1), pageCount);
+  const cards = filtered
+    .slice((page - 1) * CARDS_PER_PAGE, page * CARDS_PER_PAGE)
+    .map((row) => row.summary);
+
+  return { cards, total, page, perPage: CARDS_PER_PAGE, pageCount, sets };
 }
 
 // Deliberately NOT a CardSummary: the market fields live only in getCards
